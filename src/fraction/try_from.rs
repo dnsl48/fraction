@@ -45,6 +45,7 @@ pub mod with_bigint {
         generic::{read_generic_integer, GenericInteger},
         BigUint, GenericFraction, Sign,
     };
+    use num::Zero;
     use std::convert::TryFrom;
 
     impl<T> TryFrom<GenericFraction<T>> for BigUint
@@ -57,9 +58,19 @@ pub mod with_bigint {
             match value {
                 GenericFraction::NaN => Err(()),
                 GenericFraction::Infinity(_) => Err(()),
-                GenericFraction::Rational(Sign::Plus, ref r) if *r.denom() == T::one() => {
-                    if let Some((Sign::Plus, v)) = read_generic_integer(r.numer().clone()) {
-                        Ok(v)
+                GenericFraction::Rational(sign, ref r) if *r.denom() == T::one() => {
+                    if let Some((num_sign, v)) =
+                        read_generic_integer::<BigUint, T>(r.numer().clone())
+                    {
+                        // Numerator sign is always positive, but combine it for hygiene.
+                        let sign = sign * num_sign;
+                        // Negative zero still represents the value zero, which an
+                        // unsigned type can hold; only reject negative magnitudes.
+                        if sign == Sign::Minus && !v.is_zero() {
+                            Err(())
+                        } else {
+                            Ok(v)
+                        }
                     } else {
                         Err(())
                     }
@@ -240,6 +251,23 @@ mod test {
     }
 
     #[test]
+    fn fraction_neg_zero_to_u() {
+        // Negative zero still represents the value zero, so it must convert to
+        // unsigned types just like a positive zero does (see issue #114).
+        let neg_zero = Fraction::neg_zero();
+
+        assert_eq!(neg_zero.try_into(), Ok(0u8));
+        assert_eq!(neg_zero.try_into(), Ok(0u16));
+        assert_eq!(neg_zero.try_into(), Ok(0u32));
+        assert_eq!(neg_zero.try_into(), Ok(0u64));
+        assert_eq!(neg_zero.try_into(), Ok(0u128));
+        assert_eq!(neg_zero.try_into(), Ok(0usize));
+
+        // Signed conversions of negative zero already yield zero.
+        assert_eq!(neg_zero.try_into(), Ok(0i32));
+    }
+
+    #[test]
     fn fraction_to_f32() {
         let n_inf = Fraction::neg_infinity();
         let n_one = Fraction::one() * -1;
@@ -323,6 +351,8 @@ mod test {
         assert_eq!(n_one.try_into() as Result<BigUint, ()>, Err(()));
         assert_eq!(n_half.try_into() as Result<BigUint, ()>, Err(()));
         assert_eq!(zero.try_into(), Ok(BigUint::zero()));
+        // Negative zero still represents zero (see issue #114).
+        assert_eq!(Fraction::neg_zero().try_into(), Ok(BigUint::zero()));
         assert_eq!(p_half.try_into() as Result<BigUint, ()>, Err(()));
         assert_eq!(p_one.try_into(), Ok(BigUint::one()));
         assert_eq!(p_inf.try_into() as Result<BigUint, ()>, Err(()));

@@ -792,7 +792,10 @@ impl<T: Clone + Integer + PartialEq + ToPrimitive> ToPrimitive for GenericFracti
             GenericFraction::NaN => None,
             GenericFraction::Infinity(_) => None,
             GenericFraction::Rational(sign, ref r) if *r.denom() == T::one() => {
-                if sign == Sign::Minus {
+                // Negative zero (`Sign::Minus` with a zero numerator) still
+                // represents the value zero, which every unsigned type can hold,
+                // so only reject genuinely negative magnitudes.
+                if sign == Sign::Minus && !r.is_zero() {
                     None
                 } else {
                     r.numer().to_u64()
