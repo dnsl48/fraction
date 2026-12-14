@@ -181,6 +181,12 @@ mod test {
         assert_eq!(zero.try_into(), Ok(0u64));
         assert_eq!(zero.try_into(), Ok(0u128));
         assert_eq!(zero.try_into(), Ok(0usize));
+        assert_eq!(Decimal::neg_zero().try_into(), Ok(0u64));
+
+        // Precision affects equality, but conversion uses the exact value.
+        let near_zero = "-0.04".parse::<Decimal>().unwrap().set_precision(1);
+        assert_eq!(near_zero, zero);
+        assert_eq!(near_zero.try_into() as Result<u64, ()>, Err(()));
 
         assert_eq!(p_half.try_into() as Result<u8, ()>, Err(()));
         assert_eq!(p_half.try_into() as Result<u16, ()>, Err(()));
@@ -295,6 +301,7 @@ mod test {
         assert_eq!(n_one.try_into() as Result<BigUint, ()>, Err(()));
         assert_eq!(n_half.try_into() as Result<BigUint, ()>, Err(()));
         assert_eq!(zero.try_into(), Ok(BigUint::zero()));
+        assert_eq!(Decimal::neg_zero().try_into(), Ok(BigUint::zero()));
         assert_eq!(p_half.try_into() as Result<BigUint, ()>, Err(()));
         assert_eq!(p_one.try_into(), Ok(BigUint::one()));
         assert_eq!(p_inf.try_into() as Result<BigUint, ()>, Err(()));

@@ -1344,8 +1344,9 @@ mod tests {
         assert_eq!(product, values[0] * values[1])
     }
 
+    #[cfg(feature = "with-bigint")]
     #[test]
-    fn calc_precision() {
+    fn calc_precision_biguint() {
         use super::BigUint;
         type BigDecimal = GenericDecimal<BigUint, usize>;
 
@@ -1375,7 +1376,10 @@ mod tests {
             2056,
             onethird.clone().calc_precision(Some(2056)).get_precision()
         );
+    }
 
+    #[test]
+    fn calc_precision() {
         type D = GenericDecimal<u64, u8>;
         let one = D::from(1);
         let two = D::from(2);
