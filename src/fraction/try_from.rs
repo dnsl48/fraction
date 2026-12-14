@@ -111,7 +111,7 @@ pub mod with_bigint {
 #[cfg(test)]
 mod test {
     use crate::prelude::Fraction;
-    use num::{One, Zero};
+    use num::{One, ToPrimitive, Zero};
     use std::convert::TryInto;
 
     #[test]
@@ -256,12 +256,14 @@ mod test {
         // unsigned types just like a positive zero does (see issue #114).
         let neg_zero = Fraction::neg_zero();
 
+        assert_eq!(neg_zero.to_u64(), Some(0));
         assert_eq!(neg_zero.try_into(), Ok(0u8));
         assert_eq!(neg_zero.try_into(), Ok(0u16));
         assert_eq!(neg_zero.try_into(), Ok(0u32));
         assert_eq!(neg_zero.try_into(), Ok(0u64));
         assert_eq!(neg_zero.try_into(), Ok(0u128));
         assert_eq!(neg_zero.try_into(), Ok(0usize));
+        assert_eq!(Fraction::new_neg(0u64, 42u64).try_into(), Ok(0u64));
 
         // Signed conversions of negative zero already yield zero.
         assert_eq!(neg_zero.try_into(), Ok(0i32));
@@ -336,7 +338,7 @@ mod test {
     #[cfg(feature = "with-bigint")]
     #[test]
     fn fraction_to_biguint() {
-        use crate::BigUint;
+        use crate::{BigFraction, BigUint};
 
         let n_inf = Fraction::neg_infinity();
         let n_one = Fraction::one() * -1;
@@ -353,6 +355,7 @@ mod test {
         assert_eq!(zero.try_into(), Ok(BigUint::zero()));
         // Negative zero still represents zero (see issue #114).
         assert_eq!(Fraction::neg_zero().try_into(), Ok(BigUint::zero()));
+        assert_eq!(BigFraction::neg_zero().try_into(), Ok(BigUint::zero()));
         assert_eq!(p_half.try_into() as Result<BigUint, ()>, Err(()));
         assert_eq!(p_one.try_into(), Ok(BigUint::one()));
         assert_eq!(p_inf.try_into() as Result<BigUint, ()>, Err(()));
@@ -545,6 +548,7 @@ mod test {
         assert_eq!(zero.clone().try_into(), Ok(0u64));
         assert_eq!(zero.clone().try_into(), Ok(0u128));
         assert_eq!(zero.clone().try_into(), Ok(0usize));
+        assert_eq!(BigFraction::neg_zero().try_into(), Ok(0u64));
 
         assert_eq!(p_half.clone().try_into() as Result<u8, ()>, Err(()));
         assert_eq!(p_half.clone().try_into() as Result<u16, ()>, Err(()));

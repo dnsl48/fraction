@@ -66,6 +66,8 @@
 //! Thus, it is also lossless and may require explicit control over "precision"
 //! for comparison and formatting operations.
 //! ```
+//! # #[cfg(feature = "with-decimal")]
+//! # {
 //! type D = fraction::Decimal;
 //!
 //! let result = D::from(0.5) / D::from(0.3);
@@ -74,6 +76,7 @@
 //! assert_eq!(format!("{:.4}", result), "1.6666");  // explicitly passing precision to format
 //!
 //! assert_eq!("1.6666", format!("{}", result.set_precision(4))); // the other way to set precision explicitly on Decimal
+//! # }
 //! ```
 //!
 //! ## Construct:
@@ -136,6 +139,8 @@
 //!
 //! Decimal:
 //! ```
+//! # #[cfg(feature = "with-decimal")]
+//! # {
 //! use std::str::FromStr;
 //! use fraction::{Decimal, Fraction};
 //!
@@ -158,6 +163,7 @@
 //! assert_eq!(Decimal::from_str("1/0").unwrap(), Decimal::infinity());
 //! assert_eq!(Decimal::from_str("-1/0").unwrap(), Decimal::neg_infinity());
 //! assert_eq!(Decimal::from_str("0/0").unwrap(), Decimal::nan());
+//! # }
 //! ```
 //!
 //! ## Format (convert to string)
@@ -196,25 +202,30 @@
 //!  - `from` and `try_into` for `BigInt` and `BigUint` when `with-bigint` feature enabled.
 //!
 //! ```rust
-//! use fraction::{Fraction, One, BigInt, BigUint};
+//! use fraction::{Fraction, One};
 //! use std::convert::TryInto;
 //!
 //! // Convert from examples (from primitives always succeed)
 //! assert_eq!(Fraction::from(1i8), Fraction::one());
 //! assert_eq!(Fraction::from(1u8), Fraction::one());
-//! assert_eq!(Fraction::from(BigInt::one()), Fraction::one());
-//! assert_eq!(Fraction::from(BigUint::one()), Fraction::one());
 //! assert_eq!(Fraction::from(1f32), Fraction::one());
 //! assert_eq!(Fraction::from(1f64), Fraction::one());
-//!
 //!
 //! // Convert into examples (try_into returns Result<T, ()>)
 //! assert_eq!(Ok(1i8), Fraction::one().try_into());
 //! assert_eq!(Ok(1u8), Fraction::one().try_into());
-//! assert_eq!(Ok(BigInt::one()), Fraction::one().try_into());
-//! assert_eq!(Ok(BigUint::one()), Fraction::one().try_into());
 //! assert_eq!(Ok(1f32), Fraction::one().try_into());
 //! assert_eq!(Ok(1f64), Fraction::one().try_into());
+//!
+//! // With the with-bigint feature enabled
+//! # #[cfg(feature = "with-bigint")]
+//! # {
+//! use fraction::{BigInt, BigUint};
+//! assert_eq!(Fraction::from(BigInt::one()), Fraction::one());
+//! assert_eq!(Fraction::from(BigUint::one()), Fraction::one());
+//! assert_eq!(Ok(BigInt::one()), Fraction::one().try_into());
+//! assert_eq!(Ok(BigUint::one()), Fraction::one().try_into());
+//! # }
 //! ```
 //!
 //! ### Postgres usage
