@@ -48,8 +48,9 @@ The `default` feature set enables the features marked **Yes** below.
 | `with-unicode`          | No       | Adds Unicode fraction formatting and parsing helpers for `GenericFraction`.                                          |
 
 The Rust 1.70 MSRV smoke harness CI-tests the `with-bigint`/`with-approx`/`with-dynaint`/`with-unicode` feature
-surface. Latest stable is tested with all features enabled. Optional integration dependency graphs, including
-`with-juniper-support` and `with-postgres-support`, may require a newer compiler under fresh dependency resolution.
+surface. CI runs the full test suite on stable and nightly with all features enabled. Optional integration
+dependency graphs, including `with-juniper-support` and `with-postgres-support`, may require a newer compiler
+under fresh dependency resolution.
 
 Unlike primitive floats, `Fraction` treats `NaN` as equal to itself and orders it below negative infinity. That makes
 fractions usable in sets, hash maps, and B-trees.
