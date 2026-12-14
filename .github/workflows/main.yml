@@ -34,6 +34,8 @@ jobs:
             args: --manifest-path tests/msrv/Cargo.toml --verbose
           - rust: "stable"
             args: --verbose --all-features
+          - rust: "nightly"
+            args: --verbose --all-features
     steps:
       - name: Checkout sources
         uses: actions/checkout@v4
