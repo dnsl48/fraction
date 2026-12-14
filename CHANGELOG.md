@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-15
+
 ### Fixed
  - Negative zero (e.g. `GenericFraction::neg_zero`) now converts to unsigned integer
    types (`u8`..`u128`, `usize` and `BigUint`) as `0` instead of returning an error.
