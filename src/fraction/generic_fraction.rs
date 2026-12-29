@@ -1285,8 +1285,13 @@ macro_rules! generic_fraction_from_float {
                 let ten: $from = 10.0;
                 let fallback_to_string_conversion = || Self::from_str(&format!("{:+}", val)).unwrap_or(Self::NaN);
                 loop {
-                    if (new_val.floor() - new_val).abs() < <$from>::EPSILON {
+                    // The multiplication by a power of ten may be off by a rounding error
+                    // (e.g. 1.005 * 1000.0 == 1004.9999999999999), so round to the nearest
+                    // integer and check that dividing it back gives exactly the original value.
+                    let rounded = new_val.round();
+                    if rounded / ten.powi(p) == val {
                         // Yay, we've found the precision of this number
+                        new_val = rounded;
                         break;
                     }
                     // Multiply by the precision
@@ -1643,6 +1648,30 @@ mod tests {
         assert_eq!(Sign::Plus, f.sign().unwrap());
         assert_eq!(1658425342060u64, *f.numer().unwrap());
         assert_eq!(1, *f.denom().unwrap());
+    }
+
+    #[test]
+    fn from_float_with_rounding_error() {
+        // 1.005 * 1000.0 == 1004.9999999999999 in floating point
+        assert_eq!(Fraction::from(1.005f64), Fraction::new(201u64, 200u64));
+        assert_eq!(Fraction::from(-1.005f64), Fraction::new_neg(201u64, 200u64));
+        assert_eq!(
+            Fraction::from(66.55666f64),
+            Fraction::new(3327833u64, 50000u64)
+        );
+    }
+
+    #[test]
+    fn from_float_smaller_than_epsilon() {
+        assert_eq!(
+            Fraction::from(1e-17f64),
+            Fraction::new(1u64, 100_000_000_000_000_000u64)
+        );
+        assert_eq!(
+            Fraction::from(-1.5e-16f64),
+            Fraction::new_neg(3u64, 20_000_000_000_000_000u64)
+        );
+        assert_eq!(Fraction::from(1e-8f32), Fraction::new(1u64, 100_000_000u64));
     }
 
     #[test]
