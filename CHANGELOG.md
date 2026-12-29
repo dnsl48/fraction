@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+ - `From<f64>` and `From<f32>` no longer turn values smaller than the float epsilon into zero
+   (e.g. `Fraction::from(1e-17)` was `0`, `Fraction::from(1e-8f32)` was `0`), and no longer pick
+   up rounding errors of the power-of-ten scaling (e.g. `Fraction::from(1.005)` was
+   `5024999999999999/5000000000000000` instead of `201/200`). The conversion now stops at the first
+   power of ten whose scaled and rounded value converts back to exactly the original float.
+
 ## [0.17.1] - 2026-12-15
 
 ### Fixed
