@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+ - `to_f64` and `to_f32` no longer return `NaN`, an infinity or zero for a representable value whose
+   numerator or denominator is too large for an `f64` (e.g. `BigFraction` sums and products).
+
 ## [0.17.1] - 2026-12-15
 
 ### Fixed

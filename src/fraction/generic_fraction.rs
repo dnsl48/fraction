@@ -813,13 +813,56 @@ impl<T: Clone + Integer + PartialEq + ToPrimitive> ToPrimitive for GenericFracti
             } else {
                 f64::INFINITY
             }),
-            GenericFraction::Rational(sign, ref r) => r
-                .numer()
-                .to_f64()
-                .and_then(|n| r.denom().to_f64().map(|d| n / d))
-                .map(|x| if sign == Sign::Minus { -x } else { x }),
+            GenericFraction::Rational(sign, ref r) => {
+                ratio_to_f64(r).map(|x| if sign == Sign::Minus { -x } else { x })
+            }
         }
     }
+}
+
+/// Divides the numerator by the denominator as `f64`, also when either of them
+/// is too large for an `f64` on its own.
+fn ratio_to_f64<T: Clone + Integer + ToPrimitive>(ratio: &Ratio<T>) -> Option<f64> {
+    let (numer, numer_steps) = to_scaled_f64(ratio.numer())?;
+    let (denom, denom_steps) = to_scaled_f64(ratio.denom())?;
+
+    let (steps, scale) = if numer_steps >= denom_steps {
+        (numer_steps - denom_steps, 2f64.powi(SCALE_BITS))
+    } else {
+        (denom_steps - numer_steps, 2f64.powi(-SCALE_BITS))
+    };
+
+    let mut value = numer / denom;
+    for _ in 0..steps {
+        if value == 0.0 || value.is_infinite() {
+            break;
+        }
+        value *= scale;
+    }
+
+    Some(value)
+}
+
+const SCALE_BITS: i32 = 512;
+
+/// Returns `value / 2^(SCALE_BITS * steps)` along with `steps`, which is the
+/// smallest number that makes the result finite.
+fn to_scaled_f64<T: Clone + Integer + ToPrimitive>(value: &T) -> Option<(f64, usize)> {
+    let mut float = value.to_f64()?;
+    let mut steps = 0;
+
+    if float.is_infinite() {
+        let scale = num::pow(T::one() + T::one(), SCALE_BITS as usize);
+        let mut value = value.clone();
+
+        while float.is_infinite() {
+            value = value / scale.clone();
+            float = value.to_f64()?;
+            steps += 1;
+        }
+    }
+
+    Some((float, steps))
 }
 
 impl<T: Clone + Integer> GenericFraction<T> {
@@ -2622,6 +2665,48 @@ mod tests {
         );
 
         assert_eq!(1f64, Frac::one().to_f64().unwrap());
+    }
+
+    #[test]
+    #[cfg(feature = "with-bigint")]
+    fn to_f64_large_components() {
+        fn pow10(exp: usize) -> BigUint {
+            num::pow(BigUint::from(10u8), exp)
+        }
+
+        fn assert_close(expected: f64, fraction: BigFraction) {
+            for (expected, fraction) in vec![(expected, fraction.clone()), (-expected, -fraction)] {
+                let value = fraction.to_f64().unwrap();
+                assert!(
+                    (value / expected - 1.0).abs() < 1e-15,
+                    "{:e} != {:e}",
+                    value,
+                    expected
+                );
+            }
+        }
+
+        // Both components are too large for f64
+        assert_close(0.25, BigFraction::new(pow10(400) + 1u8, pow10(400) * 4u8));
+
+        // Only the numerator or only the denominator is
+        assert_close(1e10, BigFraction::new(pow10(310) + 1u8, pow10(300)));
+        assert_close(1e-10, BigFraction::new(pow10(300) + 1u8, pow10(310)));
+
+        // The components are of very different sizes
+        assert_close(1e300, BigFraction::new(pow10(1300) + 1u8, pow10(1000)));
+        assert_close(1e-300, BigFraction::new(pow10(1000) + 1u8, pow10(1300)));
+
+        // 1 + 1/2 + ... + 1/1000
+        let sum: BigFraction = (1..=1000u32).map(|i| BigFraction::new(1u8, i)).sum();
+        assert_close(7.485470860550345, sum);
+
+        // The value itself does not fit
+        let f = BigFraction::new(pow10(310), 1u8);
+        assert_eq!(Some(f64::INFINITY), f.to_f64());
+        assert_eq!(Some(f64::NEG_INFINITY), (-f).to_f64());
+        let f = BigFraction::new(1u8, pow10(1000));
+        assert_eq!(Some(0.0), f.to_f64());
     }
 
     #[test]
